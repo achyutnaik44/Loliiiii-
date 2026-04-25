@@ -1,0 +1,250 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Urgent Question!😭😭😭</title>
+    <style>
+        /* ANIMATED BACKGROUND */
+        @keyframes gradientShift {
+            0% { background-position: 0% 50%; }
+            50% { background-position: 100% 50%; }
+            100% { background-position: 0% 50%; }
+        }
+
+        @keyframes floatUp {
+            0% { transform: translateY(0) rotate(0deg); opacity: 1; }
+            100% { transform: translateY(-100vh) rotate(360deg); opacity: 0; }
+        }
+
+        body {
+            margin: 0;
+            height: 100vh;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            background: linear-gradient(-45deg, #ffe4e1, #fff0f5, #e0ffff, #fdf5e6);
+            background-size: 400% 400%;
+            animation: gradientShift 8s ease infinite;
+            font-family: 'Segoe UI', sans-serif;
+            overflow: hidden;
+            text-align: center;
+            touch-action: none;
+        }
+
+        /* FIXED: Canvas is now a background layer */
+        #fireworksCanvas {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            pointer-events: none;
+            z-index: 1; 
+        }
+
+        /* FIXED: Main content is now above the canvas */
+        #gameContent {
+            position: relative;
+            z-index: 10;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+        }
+
+        .floating-element {
+            position: absolute;
+            pointer-events: none;
+            animation: floatUp 5s linear infinite;
+            z-index: 2; 
+        }
+
+        .gif-container { margin-bottom: 10px; }
+        .gif-container img { width: 160px; border-radius: 20px; box-shadow: 0 10px 20px rgba(0,0,0,0.1); }
+
+        h1 { color: #d02a50; font-size: 1.6rem; text-shadow: 2px 2px white; margin: 10px; }
+        h2 { color: #d02a50; font-size: 1rem; padding: 0 20px; }
+
+        .container {
+            width: 100%;
+            height: 150px; 
+            position: relative;
+        }
+
+        button {
+            padding: 15px 35px;
+            font-size: 1.2rem;
+            border: none;
+            border-radius: 50px;
+            cursor: pointer;
+            position: absolute;
+            transition: all 0.1s ease;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.2);
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        #yesBtn {
+            background-color: #4CAF50;
+            color: white;
+            left: 50%;
+            top: 20px;
+            transform: translateX(-110%);
+        }
+
+        #noBtn {
+            background-color: #f44336;
+            color: white;
+            left: 50%;
+            top: 20px;
+            transform: translateX(10%);
+        }
+
+        .victory-screen {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            background: rgba(255, 255, 255, 0.4);
+            padding: 20px;
+            border-radius: 30px;
+            backdrop-filter: blur(5px);
+        }
+    </style>
+</head>
+<body>
+
+    <canvas id="fireworksCanvas"></canvas>
+
+    <audio id="celebrationMusic" preload="auto" loop>
+        <source src="https://www.soundhelix.com/examples/mp3/SoundHelix-Song-1.mp3" type="audio/mpeg">
+    </audio>
+
+    <div id="gameContent">
+        <div class="gif-container">
+            <img src="https://media.giphy.com/media/v1.Y2lkPTc5MGI3NjExOHpueWp4eXF4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4JmVwPXYxX2ludGVybmFsX2dpZl9ieV9pZCZjdD1z/3o7TKVUn7iM8FMEU24/giphy.gif" alt="Cute duck">
+        </div>
+
+        <h1>Please show me Loliiiiiiii🥺🍒</h1> 
+        <h2>Please babyyyyy😭😭..,You know its my favourite 😭😭</h2>
+
+        <div class="container">
+            <button id="yesBtn" onclick="celebrate(event)">Yes</button>
+            <button id="noBtn" onmouseover="moveButton()" ontouchstart="moveButton(event)">No</button>
+        </div>
+    </div>
+
+    <script>
+        const canvas = document.getElementById('fireworksCanvas');
+        const ctx = canvas.getContext('2d');
+        let particles = [];
+
+        function resize() {
+            canvas.width = window.innerWidth;
+            canvas.height = window.innerHeight;
+        }
+        window.addEventListener('resize', resize);
+        resize();
+
+        class Particle {
+            constructor(x, y, color, speed, angle) {
+                this.x = x;
+                this.y = y;
+                this.color = color;
+                this.opacity = 1;
+                this.decay = 0.015;
+                // Heart math
+                this.vx = speed * (16 * Math.pow(Math.sin(angle), 3)) / 15;
+                this.vy = -speed * (13 * Math.cos(angle) - 5 * Math.cos(2*angle) - 2 * Math.cos(3*angle) - Math.cos(4*angle)) / 15;
+                this.friction = 0.95;
+                this.gravity = 0.12;
+            }
+            update() {
+                this.vx *= this.friction;
+                this.vy *= this.friction;
+                this.vy += this.gravity;
+                this.x += this.vx;
+                this.y += this.vy;
+                this.opacity -= this.decay;
+            }
+            draw() {
+                ctx.save();
+                ctx.globalAlpha = this.opacity;
+                ctx.beginPath();
+                ctx.arc(this.x, this.y, 3, 0, Math.PI * 2);
+                ctx.fillStyle = this.color;
+                ctx.fill();
+                ctx.restore();
+            }
+        }
+
+        function createHeartBurst(x, y) {
+            for (let i = 0; i < 70; i++) {
+                const angle = (i / 70) * Math.PI * 2;
+                particles.push(new Particle(x, y, '#d02a50', 6, angle));
+            }
+        }
+
+        function animate() {
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+            particles = particles.filter(p => p.opacity > 0);
+            particles.forEach(p => { p.update(); p.draw(); });
+            requestAnimationFrame(animate);
+        }
+        animate();
+
+        function moveButton(event) {
+            if(event) event.preventDefault();
+            const noBtn = document.getElementById('noBtn');
+            if (navigator.vibrate) navigator.vibrate(50);
+            const x = Math.random() * (window.innerWidth - 100);
+            const y = Math.random() * (window.innerHeight - 50);
+            noBtn.style.position = 'fixed';
+            noBtn.style.left = x + 'px';
+            noBtn.style.top = y + 'px';
+        }
+
+        function celebrate(e) {
+            const music = document.getElementById('celebrationMusic');
+            music.play();
+            
+            const rect = e.target.getBoundingClientRect();
+            createHeartBurst(rect.left + rect.width/2, rect.top + rect.height/2);
+
+            setTimeout(() => {
+                document.getElementById('gameContent').innerHTML = `
+                    <div class="victory-screen">
+                        <h1 style="color: #d02a50;">I knew you'd say yes! 🙈🙈🤭<br>Love uhhh so muchhhh Nan muddin Hendtiiii🙈💋💋
+</h1>
+                        <img src="https://media.giphy.com/media/v1.Y2lkPTc5MGI3NjExOHpueWp4eXF4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4JmVwPXYxX2ludGVybmFsX2dpZl9ieV9pZCZjdD1n/MDJ9IbxxvDUQM/giphy.gif" style="width:230px; border-radius:20px;">
+                        <button onclick="location.reload()" style="position:static; margin-top:20px; padding:10px 25px; background:#d02a50; border:none; border-radius:10px; color:white;">Play Again?</button>
+                    </div>
+                `;
+                setInterval(() => {
+                    createHeartBurst(Math.random() * window.innerWidth, Math.random() * window.innerHeight * 0.5);
+                }, 1000);
+            }, 300);
+        }
+
+        // Float background emojis
+        setInterval(() => {
+            const el = document.createElement('div');
+            el.className = 'floating-element';
+            const items = ['❤️', '💖', '✨','🍒','🌹'];
+            el.innerHTML = items[Math.floor(Math.random() * items.length)];
+            el.style.left = Math.random() * 100 + 'vw';
+            el.style.top = '100vh';
+            el.style.fontSize = (Math.random() * 20 + 10) + 'px';
+            el.style.animationDuration = (Math.random() * 3 + 2) + 's';
+            document.body.appendChild(el);
+            setTimeout(() => el.remove(), 5000);
+        }, 500);
+
+        // Android audio unlock
+        document.addEventListener('touchstart', () => {
+            const music = document.getElementById('celebrationMusic');
+            music.play().then(() => music.pause()).catch(() => {});
+        }, {once: true});
+    </script>
+</body>
+</html>
